@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>All iPhones (2007–2025) — Thermal Stress Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bangers&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #090d16;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+        #simCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        /* Custom Temperature Range Slider */
+        input[type=range].temp-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #06b6d4 0%, #22c55e 25%, #eab308 55%, #f97316 80%, #ef4444 100%);
+            outline: none;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.45);
+        }
+        input[type=range].temp-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #f8fafc;
+            border: 3px solid #1e293b;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5), 0 0 0 2px rgba(255,255,255,0.28);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type=range].temp-slider::-webkit-slider-thumb:hover,
+        input[type=range].temp-slider::-webkit-slider-thumb:active {
+            transform: scale(1.16);
+        }
+        input[type=range].temp-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #f8fafc;
+            border: 3px solid #1e293b;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            cursor: pointer;
+        }
+        .pulse-critical {
+            animation: pulseRed 0.55s infinite alternate;
+        }
+        @keyframes pulseRed {
+            from { text-shadow: 0 0 8px rgba(239, 68, 68, 0.7); }
+            to { text-shadow: 0 0 22px rgba(255, 80, 0, 1), 0 0 36px rgba(239, 68, 68, 0.9); }
+        }
+        /* Sleek Custom Dropdown */
+        select.model-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.25em 1.25em;
+            padding-right: 2rem;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Full-Viewport HiDPI Canvas -->
+    <canvas id="simCanvas"></canvas>
+
+    <!-- Floating Post-Explosion Interaction Hint -->
+    <div id="pokeHint" class="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 opacity-0 transition-opacity duration-500 z-10">
+        <div class="px-4 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-slate-700/80 text-slate-100 text-xs font-medium shadow-xl flex items-center gap-2 whitespace-nowrap">
+            <span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            Tap or click any bouncing part to juggle it!
+        </div>
+    </div>
+
+    <!-- Top-Left Model Era Badge -->
+    <div class="pointer-events-none fixed top-4 left-4 z-10 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/70 backdrop-blur-md border border-slate-700/60 text-xs text-slate-300 shadow-lg">
+        <span id="eraChip" class="font-bold text-white">A18 Pro</span>
+        <span class="text-slate-500">•</span>
+        <span id="yearChip">2025</span>
+    </div>
+
+    <!-- Floating Dark Glassmorphism HUD Control Panel -->
+    <div class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[95%] max-w-2xl z-20">
+        <div class="bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-3.5 sm:p-4 shadow-2xl shadow-black/70">
+
+            <!-- Row 1: Model Carousel Selector + Temperature Readout -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
+                <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                    <button id="prevBtn" title="Previous iPhone" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-600/60 transition-all shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+                    <select id="modelSelect" aria-label="Select iPhone Model" class="model-select flex-1 min-w-0 py-2 pl-3 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold border border-slate-600/60 focus:outline-none focus:ring-2 focus:ring-sky-500/50 cursor-pointer truncate">
+                    </select>
+                    <button id="nextBtn" title="Next iPhone" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-600/60 transition-all shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <span id="statusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all duration-200">
+                        Cool
+                    </span>
+                    <div class="text-right leading-none">
+                        <span id="tempReadout" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-cyan-400 transition-colors duration-150">20</span>
+                        <span class="text-slate-400 font-bold text-sm">°C</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Temperature Slider & Thermal Bar -->
+            <div class="mb-3">
+                <input
+                    id="tempSlider"
+                    type="range"
+                    min="20"
+                    max="120"
+                    step="0.5"
+                    value="20"
+                    class="temp-slider"
+                    aria-label="Processor Temperature"
+                />
+                <div class="flex justify-between text-[10px] font-semibold text-slate-500 mt-1 px-0.5">
+                    <span>20°C Cool</span>
+                    <span>45°C Warm</span>
+                    <span>70°C Hot</span>
+                    <span>95°C Critical</span>
+                    <span class="text-red-400">120°C BOOM</span>
+                </div>
+            </div>
+
+            <!-- Row 3: Action Buttons -->
+            <div class="grid grid-cols-3 gap-2">
+                <button id="heatBtn" class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 active:scale-[0.98] text-white text-xs font-bold border border-orange-400/40 transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-orange-950/50">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                    </svg>
+                    <span class="truncate">Heat to 120°C</span>
+                </button>
+                <button id="explodeBtn" class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-[0.98] text-white text-xs font-bold border border-red-400/40 transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-red-950/50">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    <span class="truncate">Explode Now</span>
+                </button>
+                <button id="resetBtn" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-100 text-xs font-semibold border border-slate-600/60 transition-all flex items-center justify-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span class="truncate">Reset</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. Comprehensive Chronological iPhone Catalog (2007–2025)
+            // =========================================================================
+            const IPHONES = [
+                {
+                    id: '2g', name: 'iPhone (Original)', year: '2007', chip: 'ARM11',
+                    w: 224, h: 432, r: 44, camType: 'single_noflash', bodyStyle: 'aluminum_2g',
+                    bodyColors: ['#d1d5db', '#9ca3af', '#b8bec8'], frameColor: '#6b7280',
+                    logoColor: '#1f2937', logoY: -12, magsafe: false, lBattery: false,
+                    cpuOffset: { x: 22, y: -62 }
+                },
+                {
+                    id: '3g', name: 'iPhone 3G / 3GS', year: '2008–2009', chip: 'S5PC100',
+                    w: 226, h: 438, r: 48, camType: 'single_noflash', bodyStyle: 'glossy_black',
+                    bodyColors: ['#27272a', '#09090b', '#18181b'], frameColor: '#a1a1aa',
+                    logoColor: '#e4e4e7', logoY: -16, magsafe: false, lBattery: false,
+                    cpuOffset: { x: 20, y: -62 }
+                },
+                {
+                    id: '4', name: 'iPhone 4 / 4s', year: '2010–2011', chip: 'Apple A4/A5',
+                    w: 214, h: 424, r: 30, camType: 'single_roundflash', bodyStyle: 'glass_flat',
+                    bodyColors: ['#1e293b', '#0b0f17', '#111827'], frameColor: '#cbd5e1',
+                    logoColor: '#cbd5e1', logoY: -22, magsafe: false, lBattery: false,
+                    cpuOffset: { x: 26, y: -42 }
+                },
+                {
+                    id: '5', name: 'iPhone 5 / 5s / SE 1st', year: '2012–2016', chip: 'Apple A6–A9',
+                    w: 208, h: 446, r: 30, camType: 'single_pillflash', bodyStyle: 'twotone_5',
+                    bodyColors: ['#64748b', '#475569', '#52525b'], glassBand: '#0f172a',
+                    frameColor: '#94a3b8', logoColor: '#1e293b', logoY: -36, magsafe: false, lBattery: false,
+                    cpuOffset: { x: 28, y: -35 }
+                },
+                {
+                    id: '6', name: 'iPhone 6 / 6 Plus / 6s', year: '2014–2015', chip: 'Apple A8/A9',
+                    w: 232, h: 472, r: 38, camType: 'single_protrude', bodyStyle: 'antenna_6',
+                    bodyColors: ['#cbd5e1', '#94a3b8', '#b0b8c4'], frameColor: '#94a3b8',
+                    antennaColor: '#e2e8f0', logoColor: '#334155', logoY: -50, magsafe: false, lBattery: false,
+                    cpuOffset: { x: 30, y: -35 }
+                },
+                {
+                    id: '7', name: 'iPhone 7', year: '2016', chip: 'Apple A10',
+                    w: 232, h: 472, r: 38, camType: 'single_7', bodyStyle: 'antenna_7',
+                    bodyColors: ['#1f2937', '#111827', '#18181b'], frameColor: '#334155',
+                    antennaColor: '#0f172a', logoColor: '#4b5563', logoY: -50, magsafe: false, lBattery: false,
+                    cpuOffset: { x: 30, y: -35 }
+                },
+                {
+                    id: '7plus', name: 'iPhone 7 Plus', year: '2016', chip: 'Apple A10',
+                    w: 244, h: 492, r: 40, camType: 'dual_horiz_pill', bodyStyle: 'antenna_7',
+                    bodyColors: ['#27272a', '#09090b', '#18181b'], frameColor: '#3f3f46',
+                    antennaColor: '#0f172a', logoColor: '#52525b', logoY: -54, magsafe: false, lBattery: false,
+                    cpuOffset: { x: 34, y: -38 }
+                },
+                {
+                    id: '8', name: 'iPhone 8 / SE 2nd & 3rd', year: '2017–2022', chip: 'A11–A15',
+                    w: 232, h: 472, r: 38, camType: 'single_8', bodyStyle: 'glass_glossy',
+                    bodyColors: ['#f8fafc', '#e2e8f0', '#f1f5f9'], frameColor: '#cbd5e1',
+                    logoColor: '#94a3b8', logoY: 0, magsafe: false, lBattery: false,
+                    cpuOffset: { x: 30, y: -38 }
+                },
+                {
+                    id: 'x', name: 'iPhone X / XS', year: '2017–2018', chip: 'A11/A12',
+                    w: 234, h: 478, r: 40, camType: 'dual_vert_pill_x', bodyStyle: 'glass_glossy',
+                    bodyColors: ['#e2e8f0', '#cbd5e1', '#d8dde6'], frameColor: '#94a3b8',
+                    logoColor: '#64748b', logoY: -20, magsafe: false, lBattery: true,
+                    cpuOffset: { x: 34, y: -56 }
+                },
+                {
+                    id: '11', name: 'iPhone 11', year: '2019', chip: 'Apple A13',
+                    w: 242, h: 484, r: 40, camType: 'dual_vert_sq', bodyStyle: 'glass_glossy',
+                    bodyColors: ['#d1fae5', '#a7f3d0', '#bbf7d0'], frameColor: '#6ee7b7',
+                    logoColor: '#475569', logoY: 6, magsafe: false, lBattery: true,
+                    cpuOffset: { x: 36, y: -58 }
+                },
+                {
+                    id: 'pro_series', name: 'iPhone 11 Pro – 15 Pro', year: '2019–2023', chip: 'A13–A17 Pro',
+                    w: 238, h: 480, r: 38, camType: 'triple_pro', bodyStyle: 'frosted_matte',
+                    bodyColors: ['#475569', '#334155', '#3e4c5e'], frameColor: '#64748b',
+                    logoColor: '#94a3b8', logoY: 6, magsafe: true, lBattery: true,
+                    cpuOffset: { x: 38, y: -58 }
+                },
+                {
+                    id: '12', name: 'iPhone 12', year: '2020', chip: 'Apple A14',
+                    w: 236, h: 480, r: 38, camType: 'dual_vert_sq', bodyStyle: 'glass_glossy',
+                    bodyColors: ['#1e3a8a', '#172554', '#1e40af'], frameColor: '#2563eb',
+                    logoColor: '#93c5fd', logoY: 6, magsafe: true, lBattery: true,
+                    cpuOffset: { x: 36, y: -58 }
+                },
+                {
+                    id: '13_15', name: 'iPhone 13 / 14 / 15', year: '2021–2023', chip: 'A15/A16',
+                    w: 238, h: 482, r: 38, camType: 'dual_diag_sq', bodyStyle: 'glass_glossy',
+                    bodyColors: ['#fdfcfb', '#ece9e2', '#f5f3ef'], frameColor: '#cbd5e1',
+                    logoColor: '#94a3b8', logoY: 6, magsafe: true, lBattery: true,
+                    cpuOffset: { x: 36, y: -58 }
+                },
+                {
+                    id: '16', name: 'iPhone 16 / 16 Plus', year: '2024', chip: 'Apple A18',
+                    w: 240, h: 486, r: 38, camType: 'dual_vert_pill_16', bodyStyle: 'frosted_matte',
+                    bodyColors: ['#6366f1', '#4338ca', '#4f46e5'], frameColor: '#818cf8',
+                    logoColor: '#c7d2fe', logoY: 6, magsafe: true, lBattery: true,
+                    cpuOffset: { x: 36, y: -58 }
+                },
+                {
+                    id: '16pro', name: 'iPhone 16 Pro / Pro Max', year: '2024', chip: 'A18 Pro',
+                    w: 242, h: 492, r: 36, camType: 'triple_pro', bodyStyle: 'frosted_matte',
+                    bodyColors: ['#c2a88d', '#9e846b', '#b3977c'], frameColor: '#d4bfa6',
+                    logoColor: '#5c4b3b', logoY: 6, magsafe: true, lBattery: true,
+                    cpuOffset: { x: 38, y: -58 }
+                },
+                {
+                    id: '16e', name: 'iPhone 16e', year: '2025', chip: 'Apple A18',
+                    w: 236, h: 480, r: 38, camType: 'single_16e', bodyStyle: 'frosted_matte',
+                    bodyColors: ['#1e293b', '#0f172a', '#162032'], frameColor: '#334155',
+                    logoColor: '#64748b', logoY: 6, magsafe: true, lBattery: true,
+                    cpuOffset: { x: 34, y: -58 }
+                },
+                {
+                    id: '17air', name: 'iPhone 17 / Air', year: '2025', chip: 'Apple A19',
+                    w: 234, h: 488, r: 38, camType: 'visor_air', bodyStyle: 'frosted_matte',
+                    bodyColors: ['#e0f2fe', '#bae6fd', '#cfeafc'], frameColor: '#94a3b8',
+                    logoColor: '#475569', logoY: 16, magsafe: true, lBattery: true,
+                    cpuOffset: { x: 0, y: -120 }
+                },
+                {
+                    id: '17pro', name: 'iPhone 17 Pro', year: '2025', chip: 'A19 Pro',
+                    w: 242, h: 492, r: 38, camType: 'visor_pro', bodyStyle: 'frosted_matte',
+                    bodyColors: ['#27272a', '#18181b', '#1f1f23'], frameColor: '#52525b',
+                    logoColor: '#a1a1aa', logoY: 18, magsafe: true, lBattery: true,
+                    cpuOffset: { x: 0, y: -115 }
+                }
+            ];
+
+            // =========================================================================
+            // 2. Canvas & UI Setup
+            // =========================================================================
+            const canvas = document.getElementById('simCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const modelSelect = document.getElementById('modelSelect');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const tempSlider = document.getElementById('tempSlider');
+            const tempReadout = document.getElementById('tempReadout');
+            const statusBadge = document.getElementById('statusBadge');
+            const heatBtn = document.getElementById('heatBtn');
+            const explodeBtn = document.getElementById('explodeBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const pokeHint = document.getElementById('pokeHint');
+            const eraChip = document.getElementById('eraChip');
+            const yearChip = document.getElementById('yearChip');
+
+            // Populate dropdown chronologically
+            IPHONES.forEach((m, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = `${m.name} (${m.year})`;
+                modelSelect.appendChild(opt);
+            });
+
+            let currentModelIdx = 12; // Default to iPhone 13 / 14 / 15
+            modelSelect.value = currentModelIdx;
+
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+            let phoneX = 0, phoneY = 0, phoneScale = 1;
+
+            let temperature = 20;
+            let isExploded = false;
+            let autoHeating = false;
+            let time = 0;
+
+            let screenShake = 0;
+            let flashAlpha = 0;
+            let boomPopup = { active: false, scale: 0, alpha: 0, x: 0, y: 0, rotation: -0.1, text: 'BOOM!' };
+            let shockwaves = [];
+            let particles = [];
+            let flyingParts = [];
+
+            const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+            const lerp = (a, b, t) => a + (b - a) * t;
+
+            function getModel() {
+                return IPHONES[currentModelIdx];
+            }
+
+            function resize() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const m = getModel();
+                const usableH = Math.max(260, height - 210);
+                phoneScale = Math.min(usableH / (m.h + 40), (width * 0.68) / (m.w + 30), 1.08);
+                phoneX = width * 0.5;
+                phoneY = Math.max((m.h * phoneScale) * 0.52 + 16, (height - 175) * 0.5);
+            }
+
+            window.addEventListener('resize', resize);
+
+            function selectModel(idx) {
+                currentModelIdx = (idx + IPHONES.length) % IPHONES.length;
+                modelSelect.value = currentModelIdx;
+                const m = getModel();
+                eraChip.textContent = m.chip;
+                yearChip.textContent = m.year;
+                if (isExploded) resetSimulation();
+                resize();
+                updateUI();
+            }
+
+            modelSelect.addEventListener('change', (e) => selectModel(parseInt(e.target.value, 10)));
+            prevBtn.addEventListener('click', () => selectModel(currentModelIdx - 1));
+            nextBtn.addEventListener('click', () => selectModel(currentModelIdx + 1));
+
+            tempSlider.addEventListener('input', (e) => {
+                autoHeating = false;
+                temperature = parseFloat(e.target.value);
+                if (temperature >= 120 && !isExploded) triggerExplosion();
+                updateUI();
+            });
+
+            heatBtn.addEventListener('click', () => {
+                if (isExploded) resetSimulation();
+                autoHeating = true;
+            });
+
+            explodeBtn.addEventListener('click', () => {
+                if (!isExploded) triggerExplosion();
+            });
+
+            resetBtn.addEventListener('click', resetSimulation);
+
+            function resetSimulation() {
+                isExploded = false;
+                autoHeating = false;
+                temperature = 20;
+                screenShake = 0;
+                flashAlpha = 0;
+                boomPopup.active = false;
+                shockwaves = [];
+                particles = [];
+                flyingParts = [];
+                updateUI();
+            }
+
+            function updateUI() {
+                const t = Math.round(temperature);
+                tempReadout.textContent = t;
+                tempSlider.value = temperature;
+                tempReadout.classList.remove('pulse-critical');
+
+                let color = '#22d3ee', label = 'Cool', cls = 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
+                if (isExploded) {
+                    color = '#ef4444'; label = 'EXPLODED!'; cls = 'bg-red-600/30 text-red-200 border-red-500 animate-pulse';
+                    tempReadout.classList.add('pulse-critical');
+                } else if (t >= 95) {
+                    color = '#ef4444'; label = 'CRITICAL'; cls = 'bg-red-500/25 text-red-300 border-red-500/60';
+                    tempReadout.classList.add('pulse-critical');
+                } else if (t >= 70) {
+                    color = '#f97316'; label = 'Hot'; cls = 'bg-orange-500/25 text-orange-300 border-orange-500/50';
+                } else if (t >= 45) {
+                    color = '#facc15'; label = 'Warm'; cls = 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40';
+                }
+
+                tempReadout.style.color = color;
+                statusBadge.textContent = label;
+                statusBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border transition-all duration-200 ${cls}`;
+                pokeHint.style.opacity = isExploded ? '1' : '0';
+            }
+
+            // =========================================================================
+            // 3. Shared Vector Drawing Utilities
+            // =========================================================================
+            function roundRect(c, x, y, w, h, r) {
+                r = Math.min(r, w / 2, h / 2);
+                c.beginPath();
+                c.moveTo(x + r, y);
+                c.arcTo(x + w, y, x + w, y + h, r);
+                c.arcTo(x + w, y + h, x, y + h, r);
+                c.arcTo(x, y + h, x, y, r);
+                c.arcTo(x, y, x + w, y, r);
+                c.closePath();
+            }
+
+            function drawAppleLogo(c, x, y, size, fill) {
+                c.save();
+                c.translate(x, y);
+                const s = size / 100;
+                c.scale(s, s);
+                c.fillStyle = fill;
+                // Leaf
+                c.beginPath();
+                c.moveTo(2, -32);
+                c.bezierCurveTo(2, -48, 15, -58, 28, -58);
+                c.bezierCurveTo(28, -42, 16, -30, 2, -32);
+                c.closePath();
+                c.fill();
+                // Apple body with bite
+                c.beginPath();
+                c.moveTo(0, -24);
+                c.bezierCurveTo(10, -24, 18, -30, 28, -30);
+                c.bezierCurveTo(42, -30, 50, -20, 54, -14);
+                c.bezierCurveTo(42, -8, 40, 12, 54, 18);
+                c.bezierCurveTo(48, 34, 36, 52, 24, 52);
+                c.bezierCurveTo(16, 52, 11, 46, 0, 46);
+                c.bezierCurveTo(-11, 46, -16, 52, -24, 52);
+                c.bezierCurveTo(-38, 52, -52, 28, -52, -2);
+                c.bezierCurveTo(-52, -22, -38, -30, -26, -30);
+                c.bezierCurveTo(-16, -30, -10, -24, 0, -24);
+                c.closePath();
+                c.fill();
+                c.restore();
+            }
+
+            function drawLens(c, cx, cy, r, ringColor = '#64748b') {
+                c.beginPath();
+                c.arc(cx, cy, r + 3, 0, Math.PI * 2);
+                c.fillStyle = ringColor;
+                c.fill();
+                c.beginPath();
+                c.arc(cx, cy, r, 0, Math.PI * 2);
+                c.fillStyle = '#090d16';
+                c.fill();
+                const g = c.createRadialGradient(cx - r * 0.25, cy - r * 0.25, 1, cx, cy, r * 0.72);
+                g.addColorStop(0, '#38bdf8');
+                g.addColorStop(0.32, '#1e293b');
+                g.addColorStop(1, '#020617');
+                c.beginPath();
+                c.arc(cx, cy, r * 0.62, 0, Math.PI * 2);
+                c.fillStyle = g;
+                c.fill();
+                c.beginPath();
+                c.arc(cx - r * 0.25, cy - r * 0.25, r * 0.22, 0, Math.PI * 2);
+                c.fillStyle = 'rgba(255,255,255,0.36)';
+                c.fill();
+            }
+
+            function drawFlash(c, cx, cy, r) {
+                c.beginPath();
+                c.arc(cx, cy, r + 1.5, 0, Math.PI * 2);
+                c.fillStyle = '#94a3b8';
+                c.fill();
+                const g = c.createRadialGradient(cx, cy, 1, cx, cy, r);
+                g.addColorStop(0, '#fffbeb');
+                g.addColorStop(0.65, '#fde68a');
+                g.addColorStop(1, '#d97706');
+                c.beginPath();
+                c.arc(cx, cy, r, 0, Math.PI * 2);
+                c.fillStyle = g;
+                c.fill();
+            }
+
+            function drawGear(c, x, y, outerR, innerR, teeth, rot, fill, stroke) {
+                c.save();
+                c.translate(x, y);
+                c.rotate(rot);
+                c.beginPath();
+                const step = (Math.PI * 2) / teeth;
+                for (let i = 0; i < teeth; i++) {
+                    const a0 = i * step;
+                    if (i === 0) c.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+                    else c.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+                    c.lineTo(Math.cos(a0 + step * 0.2) * innerR, Math.sin(a0 + step * 0.2) * innerR);
+                    c.lineTo(Math.cos(a0 + step * 0.35) * outerR, Math.sin(a0 + step * 0.35) * outerR);
+                    c.lineTo(Math.cos(a0 + step * 0.65) * outerR, Math.sin(a0 + step * 0.65) * outerR);
+                    c.lineTo(Math.cos(a0 + step * 0.8) * innerR, Math.sin(a0 + step * 0.8) * innerR);
+                }
+                c.closePath();
+                c.fillStyle = fill;
+                c.fill();
+                c.strokeStyle = stroke || '#334155';
+                c.lineWidth = 1.5;
+                c.stroke();
+                c.beginPath();
+                c.arc(0, 0, innerR * 0.38, 0, Math.PI * 2);
+                c.fillStyle = '#0f172a';
+                c.fill();
+                c.restore();
+            }
+
+            function drawSpring(c, len, amp, coils) {
+                c.beginPath();
+                c.moveTo(-len / 2, 0);
+                for (let i = 0; i <= coils * 2; i++) {
+                    const x = -len / 2 + (i / (coils * 2)) * len;
+                    const y = (i === 0 || i === coils * 2) ? 0 : (i % 2 === 0 ? -amp : amp);
+                    c.lineTo(x, y);
+                }
+                c.strokeStyle = '#cbd5e1';
+                c.lineWidth = 2.5;
+                c.lineJoin = 'round';
+                c.stroke();
+            }
+
+            function drawScrew(c, r) {
+                c.beginPath();
+                c.arc(0, 0, r, 0, Math.PI * 2);
+                c.fillStyle = '#94a3b8';
+                c.fill();
+                c.strokeStyle = '#334155';
+                c.lineWidth = 1.2;
+                c.stroke();
+                c.beginPath();
+                c.moveTo(-r * 0.5, 0); c.lineTo(r * 0.5, 0);
+                c.moveTo(0, -r * 0.5); c.lineTo(0, r * 0.5);
+                c.strokeStyle = '#1e293b';
+                c.lineWidth = 1.8;
+                c.stroke();
+            }
+
+            // =========================================================================
+            // 4. Camera Module Renderer (supports ALL iPhone eras)
+            // =========================================================================
+            function drawCameraModule(c, m, bx, by) {
+                const type = m.camType;
+                c.save();
+
+                if (type === 'single_noflash') {
+                    drawLens(c, bx + 18, by + 18, 9, '#94a3b8');
+                } else if (type === 'single_roundflash') {
+                    drawLens(c, bx + 18, by + 18, 10, '#cbd5e1');
+                    drawFlash(c, bx + 44, by + 18, 6.5);
+                } else if (type === 'single_pillflash') {
+                    drawLens(c, bx + 18, by + 18, 10, '#cbd5e1');
+                    roundRect(c, bx + 42, by + 9, 10, 18, 5);
+                    c.fillStyle = '#fef3c7';
+                    c.fill();
+                    c.strokeStyle = '#94a3b8';
+                    c.lineWidth = 1.2;
+                    c.stroke();
+                } else if (type === 'single_protrude' || type === 'single_7' || type === 'single_8' || type === 'single_16e') {
+                    const lr = type === 'single_16e' ? 17 : (type === 'single_8' ? 15 : 13);
+                    drawLens(c, bx + 20, by + 20, lr, '#94a3b8');
+                    drawFlash(c, bx + 54, by + 20, 7.5);
+                } else if (type === 'dual_horiz_pill') {
+                    roundRect(c, bx, by, 76, 36, 18);
+                    c.fillStyle = '#18181b';
+                    c.fill();
+                    c.strokeStyle = '#52525b';
+                    c.lineWidth = 1.5;
+                    c.stroke();
+                    drawLens(c, bx + 19, by + 18, 12, '#3f3f46');
+                    drawLens(c, bx + 55, by + 18, 12, '#3f3f46');
+                    drawFlash(c, bx + 94, by + 18, 7.5);
+                } else if (type === 'dual_vert_pill_x') {
+                    roundRect(c, bx, by, 44, 96, 22);
+                    c.fillStyle = '#0f172a';
+                    c.fill();
+                    c.strokeStyle = '#64748b';
+                    c.lineWidth = 1.6;
+                    c.stroke();
+                    drawLens(c, bx + 22, by + 22, 13, '#475569');
+                    drawFlash(c, bx + 22, by + 48, 7.5);
+                    drawLens(c, bx + 22, by + 74, 13, '#475569');
+                } else if (type === 'dual_vert_pill_16') {
+                    roundRect(c, bx, by, 48, 100, 24);
+                    c.fillStyle = 'rgba(15, 23, 42, 0.35)';
+                    c.fill();
+                    c.strokeStyle = 'rgba(255,255,255,0.28)';
+                    c.lineWidth = 1.6;
+                    c.stroke();
+                    drawLens(c, bx + 24, by + 26, 16, '#94a3b8');
+                    drawLens(c, bx + 24, by + 74, 16, '#94a3b8');
+                    drawFlash(c, bx + 68, by + 50, 8);
+                } else if (type === 'dual_vert_sq' || type === 'dual_diag_sq') {
+                    const s = 96;
+                    roundRect(c, bx, by, s, s, 24);
+                    c.fillStyle = 'rgba(15, 23, 42, 0.22)';
+                    c.fill();
+                    c.strokeStyle = 'rgba(148, 163, 184, 0.48)';
+                    c.lineWidth = 1.6;
+                    c.stroke();
+                    if (type === 'dual_vert_sq') {
+                        drawLens(c, bx + 27, by + 26, 16, '#94a3b8');
+                        drawLens(c, bx + 27, by + 70, 16, '#94a3b8');
+                        drawFlash(c, bx + 72, by + 26, 8);
+                    } else {
+                        drawLens(c, bx + 27, by + 27, 17, '#cbd5e1');
+                        drawLens(c, bx + 69, by + 69, 17, '#cbd5e1');
+                        drawFlash(c, bx + 70, by + 25, 8);
+                    }
+                    // Mic dot
+                    c.beginPath();
+                    c.arc(bx + (type === 'dual_diag_sq' ? 26 : 72), by + 72, 3.5, 0, Math.PI * 2);
+                    c.fillStyle = '#0f172a';
+                    c.fill();
+                } else if (type === 'triple_pro') {
+                    const s = 104;
+                    roundRect(c, bx, by, s, s, 24);
+                    c.fillStyle = 'rgba(15, 23, 42, 0.35)';
+                    c.fill();
+                    c.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+                    c.lineWidth = 1.6;
+                    c.stroke();
+                    drawLens(c, bx + 28, by + 27, 17, '#94a3b8');
+                    drawLens(c, bx + 28, by + 77, 17, '#94a3b8');
+                    drawLens(c, bx + 76, by + 52, 17, '#94a3b8');
+                    drawFlash(c, bx + 76, by + 21, 7.5);
+                    // LiDAR scanner
+                    c.beginPath();
+                    c.arc(bx + 76, by + 83, 7.5, 0, Math.PI * 2);
+                    c.fillStyle = '#090d16';
+                    c.fill();
+                    c.strokeStyle = '#475569';
+                    c.lineWidth = 1.5;
+                    c.stroke();
+                } else if (type === 'visor_air') {
+                    const vw = m.w - 30;
+                    const vh = 52;
+                    roundRect(c, -vw / 2, by, vw, vh, 26);
+                    c.fillStyle = 'rgba(15, 23, 42, 0.25)';
+                    c.fill();
+                    c.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+                    c.lineWidth = 1.6;
+                    c.stroke();
+                    drawLens(c, -vw / 2 + 28, by + 26, 16, '#94a3b8');
+                    drawFlash(c, vw / 2 - 28, by + 26, 8);
+                } else if (type === 'visor_pro') {
+                    const vw = m.w - 28;
+                    const vh = 104;
+                    roundRect(c, -vw / 2, by, vw, vh, 24);
+                    c.fillStyle = '#090d16';
+                    c.fill();
+                    c.strokeStyle = '#52525b';
+                    c.lineWidth = 1.6;
+                    c.stroke();
+                    drawLens(c, -vw / 2 + 30, by + 28, 17, '#71717a');
+                    drawLens(c, -vw / 2 + 30, by + 76, 17, '#71717a');
+                    drawLens(c, -vw / 2 + 78, by + 52, 17, '#71717a');
+                    drawFlash(c, vw / 2 - 30, by + 28, 8);
+                    c.beginPath();
+                    c.arc(vw / 2 - 30, by + 76, 8, 0, Math.PI * 2);
+                    c.fillStyle = '#18181b';
+                    c.fill();
+                    c.strokeStyle = '#71717a';
+                    c.lineWidth = 1.5;
+                    c.stroke();
+                }
+
+                c.restore();
+            }
+
+            // =========================================================================
+            // 5. Phone Chassis, Internals & Back Cover Rendering
+            // =========================================================================
+            function drawPhoneChassis(c, m) {
+                const hw = m.w / 2, hh = m.h / 2;
+                roundRect(c, -hw, -hh, m.w, m.h, m.r);
+                c.fillStyle = m.frameColor;
+                c.fill();
+
+                roundRect(c, -hw + 6, -hh + 6, m.w - 12, m.h - 12, Math.max(8, m.r - 5));
+                c.fillStyle = '#090d16';
+                c.fill();
+            }
+
+            function drawInternals(c, m, heatNorm, spinTime) {
+                const hw = m.w / 2, hh = m.h / 2;
+
+                // Motherboard PCB
+                const pcbX = 4, pcbY = -hh + 18, pcbW = hw - 16, pcbH = m.h * 0.42;
+                roundRect(c, pcbX, pcbY, pcbW, pcbH, 10);
+                c.fillStyle = '#0e3326';
+                c.fill();
+                c.strokeStyle = '#22c55e';
+                c.lineWidth = 1.4;
+                c.stroke();
+
+                // Processor position
+                const cx = m.cpuOffset.x, cy = m.cpuOffset.y;
+                const traceAlpha = clamp((heatNorm - 0.12) * 1.4, 0, 1);
+                c.save();
+                c.strokeStyle = traceAlpha > 0.05
+                    ? `rgba(255, ${Math.floor(lerp(185, 60, traceAlpha))}, 20, ${0.3 + traceAlpha * 0.7})`
+                    : '#1f6f54';
+                c.lineWidth = 2;
+                if (traceAlpha > 0.1) {
+                    c.shadowColor = '#ff5500';
+                    c.shadowBlur = 10 * traceAlpha;
+                }
+                c.beginPath();
+                c.moveTo(cx - 24, cy); c.lineTo(cx - 65, cy);
+                c.moveTo(cx + 24, cy); c.lineTo(cx + 60, cy);
+                c.moveTo(cx, cy - 24); c.lineTo(cx, cy - 68);
+                c.moveTo(cx, cy + 24); c.lineTo(cx, cy + 75);
+                c.stroke();
+                c.restore();
+
+                // Cartoon internal gears
+                const gSpd = 1 + heatNorm * 7;
+                drawGear(c, -hw + 46, -hh + 140, 18, 12, 8, spinTime * gSpd, '#94a3b8', '#475569');
+                drawGear(c, -hw + 76, -hh + 152, 12, 8, 6, -spinTime * gSpd * 1.4, '#fbbf24', '#475569');
+
+                // Processor Die
+                const s = 48;
+                roundRect(c, cx - s / 2, cy - s / 2, s, s, 6);
+                c.fillStyle = '#1e293b';
+                c.fill();
+                c.strokeStyle = heatNorm > 0.2 ? '#fb923c' : '#64748b';
+                c.lineWidth = 2;
+                c.stroke();
+                c.fillStyle = heatNorm > 0.6 ? '#fff7ed' : '#cbd5e1';
+                c.font = 'bold 9px Inter, sans-serif';
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillText(m.chip.split(' ')[0], cx, cy - 4);
+                c.font = '7px Inter, sans-serif';
+                c.fillText('SoC', cx, cy + 7);
+
+                // Battery pack
+                const bx = -hw + 16, by = -hh + m.h * 0.42, bw = m.w - 32, bh = m.h * 0.50;
+                roundRect(c, bx, by, bw, bh, 10);
+                c.fillStyle = '#1e293b';
+                c.fill();
+                c.strokeStyle = '#64748b';
+                c.lineWidth = 1.5;
+                c.stroke();
+                c.fillStyle = '#cbd5e1';
+                c.font = 'bold 11px Inter, sans-serif';
+                c.fillText(m.lBattery ? 'L-Cell Li-ion' : 'Li-ion Battery', 0, by + bh * 0.45);
+                c.fillStyle = '#f59e0b';
+                c.font = '600 9px Inter, sans-serif';
+                c.fillText('⚡ THERMAL CORE', 0, by + bh * 0.62);
+            }
+
+            function drawBackCover(c, m, heatNorm) {
+                const hw = m.w / 2, hh = m.h / 2;
+
+                // Base back material
+                roundRect(c, -hw + 3, -hh + 3, m.w - 6, m.h - 6, m.r - 2);
+                const bg = c.createLinearGradient(-hw, -hh, hw, hh);
+                bg.addColorStop(0, m.bodyColors[0]);
+                bg.addColorStop(0.5, m.bodyColors[1]);
+                bg.addColorStop(1, m.bodyColors[2]);
+                c.fillStyle = bg;
+                c.fill();
+
+                c.save();
+                roundRect(c, -hw + 3, -hh + 3, m.w - 6, m.h - 6, m.r - 2);
+                c.clip();
+
+                // Special era-specific back panels
+                if (m.bodyStyle === 'aluminum_2g') {
+                    c.fillStyle = '#0f172a';
+                    c.fillRect(-hw, hh - 74, m.w, 74);
+                } else if (m.bodyStyle === 'twotone_5') {
+                    c.fillStyle = m.glassBand;
+                    c.fillRect(-hw, -hh, m.w, 60);
+                    c.fillRect(-hw, hh - 60, m.w, 60);
+                } else if (m.bodyStyle === 'antenna_6' || m.bodyStyle === 'antenna_7') {
+                    c.fillStyle = m.antennaColor;
+                    c.fillRect(-hw, -hh + 56, m.w, 4);
+                    c.fillRect(-hw, hh - 60, m.w, 4);
+                }
+
+                // Glossy sheen
+                const sheen = c.createLinearGradient(-hw, -hh * 0.7, hw * 0.6, hh * 0.5);
+                sheen.addColorStop(0, 'rgba(255,255,255,0)');
+                sheen.addColorStop(0.45, 'rgba(255,255,255,0.12)');
+                sheen.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+                sheen.addColorStop(0.55, 'rgba(255,255,255,0.05)');
+                sheen.addColorStop(1, 'rgba(255,255,255,0)');
+                c.fillStyle = sheen;
+                c.fillRect(-hw, -hh, m.w, m.h);
+
+                // Subtle MagSafe ring outline when heated on modern models
+                if (m.magsafe && heatNorm > 0.25) {
+                    c.beginPath();
+                    c.arc(0, m.logoY, m.w * 0.28, 0, Math.PI * 2);
+                    c.strokeStyle = `rgba(251, 146, 60, ${(heatNorm - 0.25) * 0.45})`;
+                    c.lineWidth = 7;
+                    c.stroke();
+                }
+
+                // Progressive red/orange/white-hot processor glow shining through the back!
+                if (heatNorm > 0.04) {
+                    const cx = m.cpuOffset.x, cy = m.cpuOffset.y;
+                    const maxR = m.w * (0.45 + heatNorm * 0.9);
+                    const g = c.createRadialGradient(cx, cy, 4, cx, cy, maxR);
+                    const a = clamp(heatNorm * 1.15, 0, 1);
+                    g.addColorStop(0, `rgba(255, 252, 185, ${a * 0.95})`);
+                    g.addColorStop(0.24, `rgba(255, 115, 0, ${a * 0.88})`);
+                    g.addColorStop(0.52, `rgba(235, 30, 0, ${a * 0.68})`);
+                    g.addColorStop(0.82, `rgba(150, 15, 0, ${a * 0.28})`);
+                    g.addColorStop(1, 'rgba(120, 0, 0, 0)');
+                    c.globalCompositeOperation = 'screen';
+                    c.fillStyle = g;
+                    c.fillRect(-hw, -hh, m.w, m.h);
+                    c.globalCompositeOperation = 'source-over';
+                }
+                c.restore();
+
+                // Outline
+                roundRect(c, -hw + 3, -hh + 3, m.w - 6, m.h - 6, m.r - 2);
+                c.strokeStyle = heatNorm > 0.5
+                    ? `rgba(249, 115, 22, ${0.4 + heatNorm * 0.5})`
+                    : 'rgba(148, 163, 184, 0.4)';
+                c.lineWidth = 1.6;
+                c.stroke();
+
+                // Apple Logo
+                drawAppleLogo(c, 0, m.logoY, m.w * 0.21, m.logoColor);
+
+                // Authentic Camera Module
+                drawCameraModule(c, m, -hw + 16, -hh + 16);
+            }
+
+            // =========================================================================
+            // 6. Explosion & Bouncing Physics Engine
+            // =========================================================================
+            function triggerExplosion() {
+                const m = getModel();
+                isExploded = true;
+                autoHeating = false;
+                temperature = 120;
+                screenShake = 26;
+                flashAlpha = 0.92;
+
+                boomPopup = {
+                    active: true, scale: 0.2, alpha: 1,
+                    x: phoneX, y: phoneY - (m.h * phoneScale) * 0.14,
+                    rotation: -0.14 + Math.random() * 0.28,
+                    text: Math.random() > 0.5 ? 'BOOM!' : 'KABOOM!'
+                };
+
+                shockwaves.push({ x: phoneX, y: phoneY, r: 10, maxR: Math.max(width, height) * 0.65, alpha: 1, color: '#fde047' });
+                shockwaves.push({ x: phoneX, y: phoneY, r: 5, maxR: Math.max(width, height) * 0.48, alpha: 0.9, color: '#f97316' });
+
+                for (let i = 0; i < 36; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const spd = 120 + Math.random() * 440;
+                    particles.push({
+                        x: phoneX, y: phoneY - 10, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 60,
+                        r: 16 + Math.random() * 26, alpha: 0.95, life: 0, maxLife: 0.8 + Math.random() * 0.9,
+                        color: i % 3 === 0 ? '#fef08a' : (i % 3 === 1 ? '#fb923c' : '#e2e8f0'), type: 'smoke'
+                    });
+                }
+                for (let i = 0; i < 40; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const spd = 220 + Math.random() * 520;
+                    particles.push({
+                        x: phoneX, y: phoneY - 10, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 100,
+                        r: 3 + Math.random() * 4, alpha: 1, life: 0, maxLife: 0.5 + Math.random() * 0.6,
+                        color: i % 2 === 0 ? '#fde047' : '#ff5500', type: 'spark'
+                    });
+                }
+
+                flyingParts = [
+                    { kind: 'lid', m, x: phoneX, y: phoneY, vx: (Math.random() > 0.5 ? 1 : -1) * 280, vy: -510, angle: 0, vAngle: 6.5, radius: m.w * 0.42 * phoneScale, bounce: 0.72 },
+                    { kind: 'battery', x: phoneX - 10, y: phoneY + 35, vx: -310, vy: -440, angle: 0, vAngle: -8, radius: 52, w: 96, h: 120, bounce: 0.78 },
+                    { kind: 'cpu', label: m.chip.split(' ')[0], x: phoneX + 20, y: phoneY - 40, vx: (Math.random() - 0.5) * 420, vy: -610, angle: 0, vAngle: 14, radius: 26, bounce: 0.84 },
+                    { kind: 'gear', x: phoneX - 40, y: phoneY - 10, vx: -380, vy: -520, angle: 0, vAngle: 15, radius: 22, color: '#94a3b8', bounce: 0.86 },
+                    { kind: 'gear', x: phoneX + 40, y: phoneY - 20, vx: 410, vy: -470, angle: 0, vAngle: -18, radius: 16, color: '#fbbf24', bounce: 0.88 },
+                    { kind: 'spring', x: phoneX + 12, y: phoneY - 18, vx: 340, vy: -550, angle: 0.4, vAngle: 13, radius: 18, bounce: 0.9 },
+                    { kind: 'screw', x: phoneX + 30, y: phoneY + 20, vx: 460, vy: -420, angle: 0, vAngle: 20, radius: 8, bounce: 0.88 },
+                    { kind: 'screw', x: phoneX - 30, y: phoneY + 25, vx: -450, vy: -410, angle: 0, vAngle: -22, radius: 8, bounce: 0.88 }
+                ];
+
+                updateUI();
+            }
+
+            // Click / Tap to juggle bouncing parts
+            canvas.addEventListener('pointerdown', (e) => {
+                if (!isExploded) return;
+                const rect = canvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+                for (let i = flyingParts.length - 1; i >= 0; i--) {
+                    const p = flyingParts[i];
+                    if (Math.hypot(mx - p.x, my - p.y) <= p.radius + 32) {
+                        p.vy = -440 - Math.random() * 200;
+                        p.vx = (p.x - mx) * 5 + (Math.random() - 0.5) * 180;
+                        p.vAngle += (Math.random() > 0.5 ? 1 : -1) * 10;
+                        break;
+                    }
+                }
+            });
+
+            // =========================================================================
+            // 7. Main 60fps Animation Loop
+            // =========================================================================
+            let lastTime = performance.now();
+
+            function animate(now) {
+                const dt = Math.min((now - lastTime) / 1000, 0.05);
+                lastTime = now;
+                time += dt;
+
+                if (autoHeating && !isExploded) {
+                    temperature += dt * 44;
+                    if (temperature >= 120) triggerExplosion();
+                    updateUI();
+                }
+
+                const m = getModel();
+                const heatNorm = clamp((temperature - 20) / 100, 0, 1);
+
+                // Background studio lighting
+                const bg = ctx.createRadialGradient(phoneX, phoneY, 40, phoneX, phoneY, Math.max(width, height) * 0.72);
+                if (heatNorm > 0.25 && !isExploded) {
+                    const h = (heatNorm - 0.25) / 0.75;
+                    bg.addColorStop(0, `rgba(${Math.floor(35 + h * 95)}, ${Math.floor(20 + h * 18)}, 24, 1)`);
+                    bg.addColorStop(1, '#060912');
+                } else {
+                    bg.addColorStop(0, '#162033');
+                    bg.addColorStop(1, '#060912');
+                }
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.save();
+                if (screenShake > 0.2) {
+                    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                    screenShake *= 0.88;
+                }
+
+                // Vibration near critical heat
+                let vx = 0, vy = 0;
+                if (!isExploded && temperature >= 90) {
+                    const v = ((temperature - 90) / 30) * 5;
+                    vx = (Math.random() - 0.5) * v;
+                    vy = (Math.random() - 0.5) * v;
+                }
+
+                // Heat shimmer waves
+                if (!isExploded && heatNorm > 0.22) {
+                    const intensity = (heatNorm - 0.22) / 0.78;
+                    ctx.save();
+                    for (let i = 0; i < 6; i++) {
+                        const bx = phoneX + ((i / 5) - 0.5) * (m.w * phoneScale * 0.85);
+                        const by = phoneY - (m.h * phoneScale * 0.45);
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(255, ${Math.floor(lerp(195, 90, intensity))}, 50, ${0.12 + intensity * 0.22})`;
+                        ctx.lineWidth = 2;
+                        for (let y = 0; y <= 60; y += 6) {
+                            const sx = bx + Math.sin(y * 0.14 - time * 10 + i) * (4 + intensity * 5);
+                            if (y === 0) ctx.moveTo(sx, by - y);
+                            else ctx.lineTo(sx, by - y);
+                        }
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // Render centered iPhone
+                ctx.save();
+                ctx.translate(phoneX + vx, phoneY + vy);
+                ctx.scale(phoneScale, phoneScale);
+                drawPhoneChassis(ctx, m);
+                drawInternals(ctx, m, isExploded ? 0.35 : heatNorm, time);
+                if (!isExploded) drawBackCover(ctx, m, heatNorm);
+                ctx.restore();
+
+                // Steam puffs
+                if (!isExploded && heatNorm > 0.65 && Math.random() < (heatNorm - 0.65) * 1.4) {
+                    particles.push({
+                        x: phoneX + (Math.random() - 0.5) * 110, y: phoneY - 120,
+                        vx: (Math.random() - 0.5) * 28, vy: -50 - Math.random() * 65,
+                        r: 8 + Math.random() * 14, alpha: 0.45, life: 0, maxLife: 0.8,
+                        color: heatNorm > 0.88 ? '#fca5a5' : '#e2e8f0', type: 'steam'
+                    });
+                }
+
+                // Shockwaves
+                for (let i = shockwaves.length - 1; i >= 0; i--) {
+                    const sw = shockwaves[i];
+                    sw.r += dt * 780;
+                    sw.alpha = Math.max(0, 1 - sw.r / sw.maxR);
+                    ctx.beginPath();
+                    ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+                    ctx.strokeStyle = sw.color;
+                    ctx.globalAlpha = sw.alpha;
+                    ctx.lineWidth = 10 * sw.alpha;
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                    if (sw.alpha <= 0) shockwaves.splice(i, 1);
+                }
+
+                // Flying parts physics
+                const gravity = 980, floorY = height - 16;
+                for (const p of flyingParts) {
+                    p.vy += gravity * dt;
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.angle += p.vAngle * dt;
+                    p.vx *= 0.996;
+                    p.vAngle *= 0.992;
+
+                    const r = p.radius * 0.7;
+                    if (p.x - r < 0) { p.x = r; p.vx = Math.abs(p.vx) * p.bounce; }
+                    else if (p.x + r > width) { p.x = width - r; p.vx = -Math.abs(p.vx) * p.bounce; }
+                    if (p.y - r < 0) { p.y = r; p.vy = Math.abs(p.vy) * p.bounce; }
+                    else if (p.y + r > floorY) {
+                        p.y = floorY - r;
+                        if (Math.abs(p.vy) > 45) p.vy = -Math.abs(p.vy) * p.bounce;
+                        else { p.vy = 0; p.vx *= 0.9; p.vAngle *= 0.85; }
+                    }
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    if (p.kind === 'lid') {
+                        ctx.scale(phoneScale * 0.85, phoneScale * 0.85);
+                        drawBackCover(ctx, p.m, 0.25);
+                    } else if (p.kind === 'battery') {
+                        roundRect(ctx, -46, -58, 92, 116, 10);
+                        ctx.fillStyle = '#1e293b'; ctx.fill();
+                        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.stroke();
+                        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+                        ctx.fillText('Li-ion', 0, -4);
+                        ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 10px Inter';
+                        ctx.fillText('HOT!', 0, 14);
+                    } else if (p.kind === 'cpu') {
+                        roundRect(ctx, -24, -24, 48, 48, 6);
+                        ctx.fillStyle = '#1e293b'; ctx.fill();
+                        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5; ctx.stroke();
+                        ctx.fillStyle = '#fed7aa'; ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.fillText(p.label, 0, 0);
+                    } else if (p.kind === 'gear') {
+                        drawGear(ctx, 0, 0, p.radius, p.radius * 0.72, 8, 0, p.color, '#1e293b');
+                    } else if (p.kind === 'spring') {
+                        drawSpring(ctx, 32, 7, 5);
+                    } else if (p.kind === 'screw') {
+                        drawScrew(ctx, p.radius);
+                    }
+                    ctx.restore();
+                }
+
+                // Particles
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const pt = particles[i];
+                    pt.life += dt;
+                    if (pt.life >= pt.maxLife) { particles.splice(i, 1); continue; }
+                    pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+                    if (pt.type === 'spark') pt.vy += 420 * dt;
+                    if (pt.type === 'steam') pt.r += dt * 16;
+                    ctx.globalAlpha = pt.alpha * (1 - pt.life / pt.maxLife);
+                    ctx.fillStyle = pt.color;
+                    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                // Comic BOOM popup
+                if (boomPopup.active) {
+                    boomPopup.scale = Math.min(1.15, boomPopup.scale + dt * 5.4);
+                    boomPopup.alpha -= dt * 0.65;
+                    if (boomPopup.alpha <= 0) boomPopup.active = false;
+                    else {
+                        ctx.save();
+                        ctx.translate(boomPopup.x, boomPopup.y);
+                        ctx.rotate(boomPopup.rotation);
+                        ctx.scale(boomPopup.scale, boomPopup.scale);
+                        ctx.globalAlpha = boomPopup.alpha;
+                        ctx.font = 'bold 90px Bangers, cursive';
+                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.lineWidth = 10; ctx.strokeStyle = '#0f172a';
+                        ctx.strokeText(boomPopup.text, 0, 0);
+                        ctx.fillStyle = '#fde047';
+                        ctx.fillText(boomPopup.text, 0, 0);
+                        ctx.restore();
+                    }
+                }
+
+                if (flashAlpha > 0.01) {
+                    ctx.fillStyle = `rgba(255, 240, 200, ${flashAlpha})`;
+                    ctx.fillRect(0, 0, width, height);
+                    flashAlpha *= 0.84;
+                }
+
+                ctx.restore();
+                requestAnimationFrame(animate);
+            }
+
+            selectModel(currentModelIdx);
+            requestAnimationFrame(animate);
+        })();
+    </script>
+</body>
+</html>
